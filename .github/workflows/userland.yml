@@ -1,14 +1,9 @@
 name: userland
 
+# gts4lv: GPU userland (Mesa Turnip / Metal bridge) is a late milestone (Adreno 615);
+# manual trigger only until then.
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master, upgrade_ios_version_target, 'ci/*']
-    paths:
-      - "phone/**"
-      - "tools/build-turnip-ios.sh"
-      - "tools/build-m2v-bridge.sh"
-      - ".github/workflows/userland.yml"
 
 concurrency:
   group: userland-${{ github.ref }}
