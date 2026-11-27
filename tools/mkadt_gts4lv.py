@@ -49,9 +49,29 @@ def prune(n):
     return n
 
 
+def single_cpu(root):
+    """Boot topology for cpus=1 (default until SMP is brought up with --smp).
+
+    XNU's recount sizes its per-CPU-kind arrays from the CPUs that boot; with one booted 'E'
+    core the array has one slot but is indexed with RCT_CPU_EFFICIENCY (1) -> 24-byte zone
+    element overrun, panic "[recount_track_cpu_kind]: element modified after free"
+    (PXL_20261127_152254294.jpg). mkadt.py's QEMU mode avoids it the same way: one 'P' cpu0.
+    """
+    for n in root.children:
+        if node_name(n) != 'cpus':
+            continue
+        n.children = [c for c in n.children if node_name(c) == 'cpu0']
+        cpu0 = n.children[0]
+        cpu0.props = [(k, f, struct.pack('<I', ord('P')) if k == 'cluster-type' else v)
+                      for k, f, v in cpu0.props]
+    return root
+
+
 def main():
     root = mkadt.build(d22ap='--d22ap' in sys.argv)
     root = prune(root)
+    if '--smp' not in sys.argv:
+        root = single_cpu(root)
     blob = adt.serialize(root)
     open(sys.argv[1], 'wb').write(blob)
     if '--dump' in sys.argv:
